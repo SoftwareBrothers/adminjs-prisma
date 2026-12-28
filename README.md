@@ -13,59 +13,92 @@ This is an official [AdminJS](https://github.com/SoftwareBrothers/adminjs) adapt
 The plugin can be registered using standard `AdminJS.registerAdapter` method.
 
 ```typescript
-import { Database, Resource } from '@adminjs/prisma'
-import AdminJS from 'adminjs'
+import { Database, Resource } from '@adminjs/prisma';
+import AdminJS from 'adminjs';
 
-AdminJS.registerAdapter({ Database, Resource })
+AdminJS.registerAdapter({ Database, Resource });
 ```
+
+## Prisma ORM 8
+
+Prisma ORM 8 uses emitted contract metadata and provider-specific clients. Keep the existing root import for Prisma 5/6. For Prisma 8, create an adapter bound to the generated contract and register its classes:
+
+```typescript
+import AdminJS from 'adminjs';
+import postgres from '@prisma/orm-postgres/runtime';
+import { contractFromJson } from '@prisma/orm-postgres/static';
+import { createPrisma8Adapter } from '@adminjs/prisma/prisma8';
+import type { Contract } from './prisma/contract.d.js';
+import contractJson from './prisma/contract.json' with { type: 'json' };
+
+const contract = contractFromJson<Contract>(contractJson);
+const client = postgres({ contract, url: process.env.DATABASE_URL! });
+const { Database, Resource, getModelByName } = createPrisma8Adapter(contract);
+
+AdminJS.registerAdapter({ Database, Resource });
+
+const admin = new AdminJS({
+  resources: [
+    {
+      resource: { model: getModelByName('Post'), client },
+      options: {},
+    },
+  ],
+});
+```
+
+For MySQL, use `mysql` from `@prisma/orm-mysql/runtime` and `contractFromJson` from `@prisma/orm-mysql/static`. Install the Prisma 8 provider packages and generate the contract in your application, following Prisma's [supported database setup](https://www.prisma.io/docs/orm/supported-databases). Prisma ORM 8 requires Node.js 22.18+ (or 24.11+/26+) and TypeScript 5.9+. The AdminJS adapter currently targets PostgreSQL and MySQL; MySQL support in Prisma ORM 8 is Early Access. The v8 path currently exposes scalar and enum fields with basic CRUD, filtering, sorting, pagination, and counts. Relation properties are not exposed yet.
 
 ## Example (Basic)
 
 Whole code can be found in `example-app` directory in the repository.
 
 ```typescript
-import express from 'express'
-import AdminJS from 'adminjs'
-import AdminJSExpress from '@adminjs/express'
-import { Database, Resource, getModelByName } from '@adminjs/prisma'
-import { PrismaClient } from '@prisma/client'
-import { DMMFClass } from '@prisma/client/runtime'
+import express from 'express';
+import AdminJS from 'adminjs';
+import AdminJSExpress from '@adminjs/express';
+import { Database, Resource, getModelByName } from '@adminjs/prisma';
+import { PrismaClient } from '@prisma/client';
+import { DMMFClass } from '@prisma/client/runtime';
 
-const PORT = process.env.port || 3000
+const PORT = process.env.port || 3000;
 
-const prisma = new PrismaClient()
+const prisma = new PrismaClient();
 
-AdminJS.registerAdapter({ Database, Resource })
+AdminJS.registerAdapter({ Database, Resource });
 
 const run = async () => {
-  const app = express()
+  const app = express();
 
   const admin = new AdminJS({
-    resources: [{
-      resource: { model: getModelByName('Post'), client: prisma },
-      options: {},
-    }, {
-      resource: { model: getModelByName('Profile'), client: prisma },
-      options: {},
-    }, {
-      resource: { model: getModelByName('Publisher'), client: prisma },
-      options: {},
-    }],
-  })
+    resources: [
+      {
+        resource: { model: getModelByName('Post'), client: prisma },
+        options: {},
+      },
+      {
+        resource: { model: getModelByName('Profile'), client: prisma },
+        options: {},
+      },
+      {
+        resource: { model: getModelByName('Publisher'), client: prisma },
+        options: {},
+      },
+    ],
+  });
 
-  const router = AdminJSExpress.buildRouter(admin)
+  const router = AdminJSExpress.buildRouter(admin);
 
-  app.use(admin.options.rootPath, router)
+  app.use(admin.options.rootPath, router);
 
   app.listen(PORT, () => {
-    console.log(`Example app listening at http://localhost:${PORT}`)
-  })
-}
+    console.log(`Example app listening at http://localhost:${PORT}`);
+  });
+};
 
-run()
-  .finally(async () => {
-    await prisma.$disconnect()
-  })
+run().finally(async () => {
+  await prisma.$disconnect();
+});
 ```
 
 ## Example (Custom Client Output Path)
@@ -80,10 +113,11 @@ generator client {
 ```
 
 You must:
-* import your custom Prisma client
-* provide it to each resource which uses that Prisma client
 
-*Example*:
+- import your custom Prisma client
+- provide it to each resource which uses that Prisma client
+
+_Example_:
 
 ```typescript
 // other imports
@@ -97,24 +131,40 @@ const prisma = new PrismaModule.PrismaClient();
 
 // Notice `clientModule` per resource
 const admin = new AdminJS({
-  resources: [{
-    resource: { model: getModelByName('Post', PrismaModule), client: prisma, clientModule: PrismaModule },
-    options: {
-      properties: {
-        someJson: { type: 'mixed', isArray: true },
-        'someJson.number': { type: 'number' },
-        'someJson.string': { type: 'string' },
-        'someJson.boolean': { type: 'boolean' },
-        'someJson.date': { type: 'datetime' },
+  resources: [
+    {
+      resource: {
+        model: getModelByName('Post', PrismaModule),
+        client: prisma,
+        clientModule: PrismaModule,
+      },
+      options: {
+        properties: {
+          someJson: { type: 'mixed', isArray: true },
+          'someJson.number': { type: 'number' },
+          'someJson.string': { type: 'string' },
+          'someJson.boolean': { type: 'boolean' },
+          'someJson.date': { type: 'datetime' },
+        },
       },
     },
-  }, {
-    resource: { model: getModelByName('Profile', PrismaModule), client: prisma, clientModule: PrismaModule },
-    options: {},
-  }, {
-    resource: { model: getModelByName('Publisher', PrismaModule), client: prisma, clientModule: PrismaModule },
-    options: {},
-  }],
+    {
+      resource: {
+        model: getModelByName('Profile', PrismaModule),
+        client: prisma,
+        clientModule: PrismaModule,
+      },
+      options: {},
+    },
+    {
+      resource: {
+        model: getModelByName('Publisher', PrismaModule),
+        client: prisma,
+        clientModule: PrismaModule,
+      },
+      options: {},
+    },
+  ],
 });
 
 // ...
@@ -154,6 +204,7 @@ $ npx prisma migrate dev
 Now copy `example-app/node_modules/.prisma` folder into `node_modules/.prisma`. This is required because installing library dependencies detects a different Prisma schema in test folder.
 
 Continue in `example-app` folder:
+
 ```
 $ yarn link "@adminjs/prisma"
 $ yarn build
@@ -172,5 +223,5 @@ AdminJS is copyrighted © 2023 rst.software. It is a free software, and may be r
 
 We’re an open, friendly team that helps clients from all over the world to transform their businesses and create astonishing products.
 
-* We are available for [hire](https://www.rst.software/estimate-your-project).
-* If you want to work for us - check out the [career page](https://www.rst.software/join-us).
+- We are available for [hire](https://www.rst.software/estimate-your-project).
+- If you want to work for us - check out the [career page](https://www.rst.software/join-us).

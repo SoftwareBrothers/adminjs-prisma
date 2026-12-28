@@ -11,6 +11,7 @@
     "sourceMap": true,
     "noImplicitAny": false,
     "strictNullChecks": true,
+    "strict": true,
     "esModuleInterop": true,
     "declaration": true,
     "declarationDir": "./lib",
