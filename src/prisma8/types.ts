@@ -28,10 +28,13 @@ export interface Prisma8Contract {
   target: string;
   provider: string;
   domain: {
-    namespaces: Record<string, {
-      models: Record<string, Prisma8ModelDefinition>;
-      [key: string]: unknown;
-    }>;
+    namespaces: Record<
+      string,
+      {
+        models: Record<string, Prisma8ModelDefinition>;
+        [key: string]: unknown;
+      }
+    >;
   };
   storage?: {
     namespaces?: Record<
@@ -69,10 +72,7 @@ export interface Prisma8ResourceConstructor {
     contract?: Prisma8Contract;
     model: Prisma8Model;
   }): Prisma8Resource;
-  isAdapterFor(args: {
-    model?: Prisma8Model;
-    client?: Prisma8Client;
-  }): boolean;
+  isAdapterFor(args: { model?: Prisma8Model; client?: Prisma8Client }): boolean;
 }
 
 export interface Prisma8Resource {

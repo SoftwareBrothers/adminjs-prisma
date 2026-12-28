@@ -6,9 +6,13 @@ import type { Prisma8FieldDefinition, Prisma8Model } from './types.js';
 const getPropertyType = (field: Prisma8FieldDefinition): PropertyType => {
   if (typeof field.type === 'string') {
     if (field.kind === 'enum') return 'string';
-    if (/(int|float|double|decimal|numeric|real)/.test(field.type.toLowerCase())) return 'number';
+    if (
+      /(int|float|double|decimal|numeric|real)/.test(field.type.toLowerCase())
+    )
+      return 'number';
     if (field.type.toLowerCase().includes('bool')) return 'boolean';
-    if (/(date|datetime|timestamp)/.test(field.type.toLowerCase())) return 'datetime';
+    if (/(date|datetime|timestamp)/.test(field.type.toLowerCase()))
+      return 'datetime';
     return 'string';
   }
 
@@ -19,7 +23,8 @@ const getPropertyType = (field: Prisma8FieldDefinition): PropertyType => {
   if (codecId.includes('bool')) return 'boolean';
   if (codecId.includes('json')) return 'mixed';
   if (codecId.includes('date')) return 'date';
-  if (codecId.includes('timestamp') || codecId.includes('datetime')) return 'datetime';
+  if (codecId.includes('timestamp') || codecId.includes('datetime'))
+    return 'datetime';
   if (/(int|float|double|decimal|numeric|real)/.test(codecId)) return 'number';
 
   return 'string';
@@ -88,7 +93,9 @@ export class Prisma8Property extends BaseProperty {
   }
 
   public isEnum(): boolean {
-    return typeof this.column.type !== 'string' && this.column.type.kind === 'enum';
+    return (
+      typeof this.column.type !== 'string' && this.column.type.kind === 'enum'
+    );
   }
 
   public isArray(): boolean {
